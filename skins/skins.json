@@ -22,5 +22,21 @@
  "emerald": {
   "file": "skins/emerald.webp",
   "tile": 11.2
+ },
+ "anaconda": {
+  "file": "skins/anaconda.webp",
+  "tile": 11.2
+ },
+ "croc": {
+  "file": "skins/croc.webp",
+  "tile": 11.2
+ },
+ "golden": {
+  "file": "skins/golden.webp",
+  "tile": 11.2
+ },
+ "night": {
+  "file": "skins/night.webp",
+  "tile": 11.2
  }
 }

@@ -2,9 +2,10 @@
 import * as THREE from '../lib/three.module.js';
 import { Snake, KINDS, PATTERNS, setSnakeQuality, setPaintedSkin, setGentle, dropPatterns, RINGS } from './snake.js';
 import { buildWorld, foodGeometries, obstacles, pondDepth, riverX, ARENA } from './world.js';
+import { pix, put, paintPage } from './ui.js';
 import { iconTexture, dotTexture, rng } from './tex.js';
 import { Sound } from './sound.js';
-import { BOSSES, Bird, makeBoss } from './bosses.js';
+import { BOSSES, Bird, paintedWing, makeBoss } from './bosses.js';
 import { save, store, me, addPlayer, resetPlayer, removePlayer, PICS, DIFF, RIVALS, EVOLVE, POW, UPS, LADDER } from './data.js';
 
 async function start() {
@@ -39,8 +40,8 @@ function setLevel(s, lv) { s.level = lv; s.tR = sizeR(lv); s.tL = sizeL(lv) * (s
 
 // ---- snakes ----
 try { // painted skins, where we have them; the rest are recoloured from these
-  const list = await (await fetch('skins/skins.json')).json();
-  await Promise.all(Object.entries(list).map(([kind, d]) => new Promise(res => { const im = new Image(); im.onload = () => { setPaintedSkin(kind, im, d.tile); res(); }; im.onerror = res; im.src = d.file; })));
+  const list = await (await fetch('skins/skins.json')).json(), wing = paintedWing();
+  await Promise.all(Object.entries(list).map(([kind, d]) => new Promise(res => { const im = new Image(); im.onload = () => { setPaintedSkin(kind, im, d.tile); res(); }; im.onerror = res; im.src = d.file; }))); await wing;
 } catch (e) {}
 setSnakeQuality(save.q === 'auto' ? save.step : save.q);
 const player = new Snake(scene, { kind: 'grass', x: 0, z: 6, heading: -Math.PI / 2, isPlayer: true, R: sizeR(1), L: sizeL(1), pattern: me().pattern });
@@ -148,9 +149,9 @@ addEventListener('resize', resize);
 // ---- what is on screen while playing ----
 const hud = { lv: $('lv'), kind: $('kind'), bar: $('xpbar'), next: $('next'), banner: $('banner'), chips: $('chips'), energy: $('energy') };
 let bannerT = 0;
-function banner(text, sec = 2.4) { hud.banner.textContent = text; hud.banner.classList.add('show'); bannerT = sec; }
+function banner(text, sec = 2.4) { put(hud.banner, text); hud.banner.classList.add('show'); bannerT = sec; }
 function flash(id) { const f = $(id); f.classList.remove('go'); void f.offsetWidth; f.classList.add('go'); }
-const setText = (el, t) => { if (el._t !== t) { el._t = t; el.textContent = t; } };
+const setText = (el, t) => { if (el._t !== t) { el._t = t; put(el, t); } };
 function refreshHud() {
   hud.lv.textContent = player.level; hud.kind.textContent = KINDS[player.kind].name; hud.bar.style.width = Math.min(100, player.xp / need(player.level) * 100) + '%';
   const n = nextEvolve(player.level); hud.next.textContent = n ? `${KINDS[n[1]].name} at level ${n[0]}` : 'King of the jungle!';
@@ -250,11 +251,11 @@ const bossCtx = {
 let won = false;
 function finish(w) { if (G.endWait > 0) return; won = w; G.endWait = w ? 2.2 : 1.4; if (w) { banner(G.ch ? 'You did it!' : 'You beat ' + G.boss.def.name + '!', 2.2); if (!G.boss) sound.win(); } else { sound.lose(); banner(G.ch && !G.boss ? 'Time is up!' : 'Ouch!', 1.4); } }
 function showResult() {
-  G.on = false; $('hud').classList.add('off'); stick.style.display = 'none'; input.id = null; sound.setSlide(0, false); const m = me(), mult = D().coin; let extra = 0; $('rstars').textContent = '';
+  G.on = false; $('hud').classList.add('off'); stick.style.display = 'none'; input.id = null; sound.setSlide(0, false); const m = me(), mult = D().coin; let extra = 0; put($('rstars'), '');
   if (G.ch) {
     if (won) {
       const g = G.ch.goal; let st = isBoss(g) ? 3 - Math.min(2, G.lost) : g === 'safe' ? 3 - Math.min(2, G.caught) : G.t / G.total > 0.4 ? 3 : G.t / G.total > 0.15 ? 2 : 1; const had = m.stars[G.chI] || 0; extra = Math.max(0, st - had) * 10 + 5; m.stars[G.chI] = Math.max(had, st);
-      $('rstars').textContent = '⭐'.repeat(st) + '☆'.repeat(3 - st); $('rtitle').textContent = 'Challenge done!'; $('rtext').textContent = st < 3 ? 'Try again for more stars, or climb on.' : 'All three stars!';
+      put($('rstars'), '⭐'.repeat(st) + '☆'.repeat(3 - st)); $('rtitle').textContent = 'Challenge done!'; $('rtext').textContent = st < 3 ? 'Try again for more stars, or climb on.' : 'All three stars!';
       $('again').textContent = G.chI + 1 < LADDER.length ? '▶ Next' : '▶ Again'; again = () => startChallenge(Math.min(LADDER.length - 1, G.chI + 1));
     } else { m.tries[G.chI] = (m.tries[G.chI] || 0) + 1; $('rtitle').textContent = 'So close!'; $('rtext').textContent = m.tries[G.chI] === 3 && !m.stars[G.chI] ? 'The next challenge is open too, so you can come back to this one.' : G.ch.i + ' ' + G.ch.name; $('again').textContent = '↻ Try again'; const i = G.chI; again = () => startChallenge(i); }
   } else if (won) {
@@ -262,13 +263,13 @@ function showResult() {
   } else {
     extra = 5; $('rtitle').textContent = 'Good try!'; $('rtext').textContent = 'You keep your coins. Fight the boss again, just as big as before.'; $('again').textContent = '↻ Fight again'; const lv = G.bossLv, id = G.bossId, hp = G.bossHp; again = () => { G.ch = null; ready(lv, 0, 6); startBoss(id, hp); };
   }
-  const got = Math.round((G.coins + extra) * mult); m.coins += got; $('rcoins').textContent = '🪙 +' + got; store(); G.coins = 0; open('result');
+  const got = Math.round((G.coins + extra) * mult); m.coins += got; put($('rcoins'), '🪙 +' + got); store(); G.coins = 0; open('result');
 }
 let again = startDay;
 function goHome() {
   G.on = false; G.paused = false; clearBoard(); G.ch = null; world.setTime((me().day - 1) % 4); $('hud').classList.add('off'); all('.panel', p => p.classList.remove('show')); $('home').classList.add('show'); $('home').classList.remove('busy'); sound.setSlide(0, false);
   const k = kindFor(Math.max(1, me().best)); if (k !== player.kind) player.setKind(k); if (player.pattern !== me().pattern) player.setPattern(me().pattern); dropPatterns(me().pattern); setLevel(player, 9); player.R = player.tR = 0.8; player.L = player.tL = 15; player.alive = true; player.ghost = 0; player.sink = 0; player.teleport(riverX(-58) + 17, -54, 2.6); for (let i = 0; i < 90; i++) homeSnake(1 / 30);
-  $('who').textContent = me().pic || '🙂'; $('purse').lastElementChild.textContent = me().coins; $('play').lastElementChild.textContent = 'Day ' + me().day; all('.diff button', b => b.classList.toggle('on', b.dataset.d === me().diff));
+  put($('who'), me().pic || '🙂'); $('purse').lastElementChild.textContent = me().coins; $('play').lastElementChild.textContent = 'Day ' + me().day; all('.diff button', b => b.classList.toggle('on', b.dataset.d === me().diff));
 }
 function homeSnake(dt) { const cx = riverX(-58) + 16, cz = -56, a = Math.atan2(player.z - cz, player.x - cx); player.speed = 2.6; player.turn = 1.6; player.want = a + Math.PI / 2 + (Math.hypot(player.x - cx, player.z - cz) - 5) * 0.25; player.openWant = 0; player.hoodWant = 0.8; player.update(dt, time); player.label.visible = false; }
 function pause(p) { if (!G.on || G.endWait > 0) return; G.paused = p; $('paused').classList.toggle('show', p); if (p) { stick.style.display = 'none'; input.id = null; input.sprint = false; sound.setSlide(0, false); } }
@@ -278,29 +279,29 @@ let from = null;
 function open(id) { all('.panel', p => p.classList.remove('show')); $(id).classList.add('show'); $('home').classList.add('busy'); sound.tap(); }
 const tap = (id, f) => { $(id).onclick = () => { sound.wake(); sound.tap(); f(); }; };
 all('.back', b => { b.onclick = () => { sound.tap(); if (!save.players.length) return; b.closest('.panel').classList.remove('show'); if (G.paused) $('paused').classList.add('show'); else { if (b.closest('.panel').id === 'look' && player.pattern !== me().pattern) player.setPattern(me().pattern); goHomeBits(); } }; });
-function goHomeBits() { $('who').textContent = me().pic || '🙂'; $('purse').lastElementChild.textContent = me().coins; $('play').lastElementChild.textContent = 'Day ' + me().day; $('home').classList.add('show'); $('home').classList.remove('busy'); }
+function goHomeBits() { put($('who'), me().pic || '🙂'); $('purse').lastElementChild.textContent = me().coins; $('play').lastElementChild.textContent = 'Day ' + me().day; $('home').classList.add('show'); $('home').classList.remove('busy'); }
 tap('play', startDay); tap('again', () => again()); tap('rhome', goHome); tap('resume', () => pause(false)); tap('quit', goHome); tap('pset', () => open('settings')); tap('pause', () => pause(true)); tap('gear', () => open('settings')); tap('toHelp', () => open('help'));
 all('.diff button', b => { b.onclick = () => { sound.wake(); sound.tap(); me().diff = b.dataset.d; store(); all('.diff button', x => x.classList.toggle('on', x.dataset.d === me().diff)); }; });
 $('zin').onclick = () => { save.far = Math.max(0, save.far - 1); store(); }; $('zout').onclick = () => { save.far = Math.min(6, save.far + 1); store(); };
 all('#quality button', b => { b.onclick = () => { save.q = b.dataset.q; applyQuality(save.q === 'auto' ? 'full' : save.q); settle = 1.5; fpsT = fpsN = 0; store(); }; });
-const words = () => { $('mute').textContent = save.mute ? '🔇 Sound: off' : '🔊 Sound: on'; $('gentle').textContent = save.gentle ? '😊 Gentle snakes: on' : '😊 Gentle snakes: off'; $('gentle').classList.toggle('on', save.gentle); };
+const words = () => { put($('mute'), save.mute ? '🔇 Sound: off' : '🔊 Sound: on'); put($('gentle'), save.gentle ? '😊 Gentle snakes: on' : '😊 Gentle snakes: off'); $('gentle').classList.toggle('on', save.gentle); };
 tap('mute', () => { save.mute = !save.mute; sound.setMute(save.mute); words(); store(); });
 tap('gentle', () => { save.gentle = !save.gentle; setGentle(save.gentle); for (const s of snakes) { s.buildHead(); s.applyQuality(); } words(); store(); }); words();
-$('powlist').innerHTML = Object.values(POW).map(p => `<span>${p.icon} ${p.name}</span>`).join('');
-const el = (tag, html, cls) => { const e = document.createElement(tag); e.innerHTML = html; if (cls) e.className = cls; return e; };
+paintPage(); put($('powlist'), Object.values(POW).map(p => `<span>${p.icon} ${p.name}</span>`).join(''));
+const el = (tag, html, cls) => { const e = document.createElement(tag); put(e, html); if (cls) e.className = cls; return e; };
 tap('toLadder', () => {
-  const st = me().stars, box = $('rungs'); box.innerHTML = ''; $('stars').textContent = `⭐ ${st.reduce((a, b) => a + (b || 0), 0)} of ${LADDER.length * 3}`; let next = null;
+  const st = me().stars, box = $('rungs'); box.innerHTML = ''; put($('stars'), `⭐ ${st.reduce((a, b) => a + (b || 0), 0)} of ${LADDER.length * 3}`); let next = null;
   LADDER.forEach((c, i) => { const free = i === 0 || st[i] > 0 || st[i - 1] > 0 || me().tries[i - 1] >= 3, b = el('button', `<b>${free ? c.i : '🔒'}</b>${i + 1}. ${c.name}<i>${free ? '⭐'.repeat(st[i] || 0) + '☆'.repeat(3 - (st[i] || 0)) : ''}</i>`, (isBoss(c.goal) ? 'boss ' : '') + (free ? '' : 'lock ') + (free && !st[i] ? 'next' : '')); if (free) b.onclick = () => { sound.tap(); startChallenge(i); }; if (free && !st[i]) next = b; box.append(b); });
   open('ladder'); if (next) next.scrollIntoView({ block: 'center' });
 });
 function drawLook() {
-  all('.purse2', p => { p.textContent = '🪙 ' + me().coins; }); const box = $('pats'); box.innerHTML = '';
+  all('.purse2', p => { put(p, '🪙 ' + me().coins); }); const box = $('pats'); box.innerHTML = '';
   for (const id in PATTERNS) { const P = PATTERNS[id], own = me().owned.includes(id), bg = P.rainbow ? 'linear-gradient(90deg,#f55,#fb3,#5d5,#5bf,#c6f)' : P.ramp ? `linear-gradient(135deg,${P.ramp.join(',')})` : 'linear-gradient(135deg,#4a5a2a,#a8a060,#6a4a2a)', b = el('button', `<i style="background:${bg}"></i>${P.name}<span>${own ? (me().pattern === id ? '✓' : 'Use') : '🪙 ' + P.cost}</span>`, me().pattern === id ? 'on' : '');
     b.onclick = () => { if (own) { me().pattern = id; sound.tap(); } else if (me().coins >= P.cost) { me().coins -= P.cost; me().owned.push(id); me().pattern = id; sound.evolve(); burst(player.x, 1, player.z, 0xfff2a0, 40, 6); } else sound.bump(); store(); player.setPattern(id); dropPatterns(id); drawLook(); }; box.append(b); } // tapping one you can't afford yet still shows it on your snake
 }
 tap('toLook', () => { drawLook(); open('look'); });
 function drawUps() {
-  all('.purse2', p => { p.textContent = '🪙 ' + me().coins; }); const box = $('uplist'); box.innerHTML = '';
+  all('.purse2', p => { put(p, '🪙 ' + me().coins); }); const box = $('uplist'); box.innerHTML = '';
   for (const id in UPS) { const U = UPS[id], n = me().up[id], cost = U.cost[n], c = el('div', `<b>${U.icon}</b><div>${U.name}<small>${U.text}</small><small>${'●'.repeat(n)}${'○'.repeat(U.cost.length - n)}</small></div>`, 'card'), b = el('button', cost ? '🪙 ' + cost : 'Full', cost && me().coins >= cost ? 'on' : ''); b.onclick = () => { if (cost && me().coins >= cost) { me().coins -= cost; me().up[id]++; store(); sound.level(); drawUps(); } else sound.bump(); }; c.append(b); box.append(c); }
 }
 tap('toUp', () => { drawUps(); open('ups'); });
@@ -424,7 +425,7 @@ function update(dt) {
   hud.energy.style.width = energy * 100 + '%'; const sec = Math.ceil(G.t), T = $('time'); T.classList.toggle('low', sec <= 10); setText(T, G.phase === 'boss' && !G.ch ? 'Boss!' : `${(sec / 60) | 0}:${String(sec % 60).padStart(2, '0')}`); setText($('coins'), '🪙 ' + G.coins);
   setText($('goal'), G.ch && !isBoss(G.ch.goal) ? (G.ch.goal === 'safe' ? `${G.ch.i} ${'❤️'.repeat(Math.max(0, 3 - G.caught))}` : `${G.ch.i} ${Math.min(G.count, G.ch.n)} / ${G.ch.n}`) : '');
   if (G.boss) { $('bosshp').style.width = G.boss.hp / G.boss.max * 100 + '%'; setText($('hearts'), '❤️'.repeat(Math.max(0, G.hearts)) + '🖤'.repeat(Math.max(0, G.maxHearts - G.hearts))); }
-  let chips = ''; for (const k in active) if (active[k] > 0) chips += `<span class="chip">${POW[k].icon} ${Math.ceil(active[k])}</span>`; if (hud.chips._t !== chips) { hud.chips._t = chips; hud.chips.innerHTML = chips; }
+  let chips = ''; for (const k in active) if (active[k] > 0) chips += `<span class="chip">${POW[k].icon} ${Math.ceil(active[k])}</span>`; if (hud.chips._t !== chips) { hud.chips._t = chips; put(hud.chips, chips); }
   tail(dt);
 }
 function tail(dt) { if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) hud.banner.classList.remove('show'); } }

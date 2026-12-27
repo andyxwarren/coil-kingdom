@@ -1,4 +1,5 @@
 // Stand-in textures made in code. Painted pictures replace the skins and surfaces later.
+import { whenPainted } from './ui.js';
 import * as THREE from '../lib/three.module.js';
 
 export function rng(seed) {
@@ -265,11 +266,12 @@ export function iconTexture(kind) {
   if (kind === 'magnet') {
     g.lineWidth = 26; g.strokeStyle = '#e23b2e'; g.beginPath(); g.arc(0, -6, 30, Math.PI, 0); g.lineTo(30, 30); g.moveTo(-30, -6); g.lineTo(-30, 30); g.stroke();
     g.strokeStyle = '#f2f2f2'; g.beginPath(); g.moveTo(-30, 26); g.lineTo(-30, 34); g.moveTo(30, 26); g.lineTo(30, 34); g.stroke();
-  } else if (kind !== 'speed') { // the rest are simple picture signs until painted icons arrive
+  } else if (kind !== 'speed') { // simple signs, shown only until the painted ones have loaded
     g.font = '88px "Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText({ shield: '🛡️', giant: '🍄', freeze: '❄️', ghost: '👻', double: '🍇', hawk: '🦅' }[kind] || '⭐', 0, 6);
   } else {
     g.fillStyle = '#ffd92e'; g.strokeStyle = '#a05a00'; g.lineWidth = 6; g.beginPath();
     g.moveTo(10, -50); g.lineTo(-28, 6); g.lineTo(-4, 6); g.lineTo(-14, 50); g.lineTo(28, -10); g.lineTo(4, -10); g.closePath(); g.stroke(); g.fill();
   }
-  return tex(c, true, false);
+  const t = tex(c, true, false); whenPainted(kind, im => { g.setTransform(1, 0, 0, 1, 0, 0); g.clearRect(0, 0, 128, 128); g.drawImage(im, 8, 8, 112, 112); t.needsUpdate = true; });
+  return t;
 }

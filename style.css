@@ -89,3 +89,13 @@ button{font-family:inherit;color:#fff;cursor:pointer}
 #home.busy>*{visibility:hidden}
 #update{position:fixed;left:50%;top:max(10px,env(safe-area-inset-top));transform:translateX(-50%);z-index:20;border:0;border-radius:30px;padding:12px 24px;font-size:18px;font-weight:900;background:#ffe36a;color:#3a2400}#update[hidden]{display:none}
 #hud:not(.off)~#update{display:none}
+
+/* painted signs sit in the text like letters */
+.pic{height:1.25em;width:1.25em;vertical-align:-.25em;object-fit:contain;pointer-events:none;-webkit-user-drag:none}
+.round .pic{width:46px;height:46px;vertical-align:middle}#who .pic{width:50px;height:50px}
+.diff .pic,#also .pic{width:40px;height:40px;vertical-align:middle}#rungs button b .pic,.card>b .pic{width:44px;height:44px;vertical-align:middle}#rungs button i .pic{width:19px;height:19px}
+#plist .face .pic{width:74px;height:74px;vertical-align:middle}#plist.pick .face .pic{width:min(72px,100%);height:auto}
+#rstars .pic{width:1.2em;height:1.2em}
+@media (max-height:460px){.diff .pic,#also .pic{width:28px;height:28px}#rungs button b .pic{width:34px;height:34px}}
+#hearts .pic{width:26px;height:26px;margin:0 1px}.pic[src*="gear"],.pic[src*="ladder"]{filter:brightness(1.45)}
+@media (max-width:560px){#also{flex-wrap:nowrap;width:94vw;gap:6px}#also button{flex:1;min-width:0;padding:7px 2px}#also span{font-size:12.5px;white-space:nowrap}}
