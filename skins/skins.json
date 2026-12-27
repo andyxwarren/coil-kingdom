@@ -1,0 +1,26 @@
+{
+ "grass": {
+  "file": "skins/grass.webp",
+  "tile": 11.2
+ },
+ "viper": {
+  "file": "skins/viper.webp",
+  "tile": 11.2
+ },
+ "cobra": {
+  "file": "skins/cobra.webp",
+  "tile": 11.2
+ },
+ "coral": {
+  "file": "skins/coral.webp",
+  "tile": 11.2
+ },
+ "python": {
+  "file": "skins/python.webp",
+  "tile": 11.2
+ },
+ "emerald": {
+  "file": "skins/emerald.webp",
+  "tile": 11.2
+ }
+}
